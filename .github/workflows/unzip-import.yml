@@ -24,7 +24,11 @@ jobs:
             done
             [ "$found" = "0" ] && break
           done
-          rm -rf .github README.md
+          if [ -f web/index.html ]; then
+            cp -a web/. .
+            rm -rf web
+          fi
+          rm -rf .github README.md .last_build_id
           ls -la
           sed -i 's|<base href="/">|<base href="/al-ittefaq-preview/">|' index.html
           grep -i "base href" index.html || true
