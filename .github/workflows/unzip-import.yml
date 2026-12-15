@@ -1,0 +1,37 @@
+name: Unzip Import
+on:
+  push:
+    paths:
+      - 'al-ittefaq-web.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip web build to root
+        run: |
+          set -e
+          unzip -o al-ittefaq-web.zip -d _import
+          if [ -f _import/Al-Ittefaq-Web.zip ]; then
+            unzip -o _import/Al-Ittefaq-Web.zip -d _import2
+            SRC=_import2/web
+          elif [ -d _import/web ]; then
+            SRC=_import/web
+          else
+            SRC=_import
+          fi
+          echo "SRC=$SRC"
+          ls "$SRC"
+          find . -maxdepth 1 ! -name . ! -name .git ! -name .github ! -name _import ! -name _import2 ! -name al-ittefaq-web.zip ! -name .nojekyll -exec rm -rf {} +
+          cp -a "$SRC"/. .
+          sed -i 's|<base href="/">|<base href="/al-ittefaq-preview/">|' index.html
+          grep -i "base href" index.html
+          rm -rf _import _import2 al-ittefaq-web.zip .github/workflows/unzip-import.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update preview fix21 fix22" || echo "nothing to commit"
+          git push
