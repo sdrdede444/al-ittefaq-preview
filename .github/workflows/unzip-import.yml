@@ -1,0 +1,50 @@
+name: Unzip Import
+on:
+  push:
+    paths:
+      - '*.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip web build and commit
+        run: |
+          set -e
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "No zip found"; exit 0; fi
+          rm -rf _import_tmp _preserve
+          mkdir -p _import_tmp _preserve
+          for z in "${zips[@]}"; do echo "Unzipping $z"; unzip -o "$z" -d _import_tmp; done
+          SRC="_import_tmp"
+          if [ -d "$SRC/web" ]; then SRC="$SRC/web"; fi
+          if [ ! -f "$SRC/index.html" ]; then
+            for d in _import_tmp/*/; do
+              if [ -f "${d}index.html" ]; then SRC="${d%/}"; break; fi
+              if [ -f "${d}web/index.html" ]; then SRC="${d}web"; break; fi
+            done
+          fi
+          echo "Source dir: $SRC"
+          find "$SRC" -maxdepth 2 | head -n 100
+          test -f "$SRC/index.html"
+          for f in README.md .nojekyll CNAME; do if [ -f "$f" ]; then cp -a "$f" _preserve/; fi; done
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name _import_tmp ! -name _preserve ! -name '*.zip' -exec rm -rf {} +
+          rm -rf "$SRC/.github" "$SRC/__MACOSX"
+          find "$SRC" -name .DS_Store -delete
+          cp -a "$SRC"/. ./
+          for f in README.md .nojekyll CNAME; do if [ ! -f "$f" ] && [ -f "_preserve/$f" ]; then cp -a "_preserve/$f" "$f"; fi; done
+          sed -i -E 's|<base href="[^"]*">|<base href="/al-ittefaq-preview/">|' index.html
+          grep -o '<base href="[^"]*">' index.html
+          rm -rf _import_tmp _preserve
+          rm -f *.zip
+          rm -f .github/workflows/unzip-import.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update preview with latest web build"
+          git push
