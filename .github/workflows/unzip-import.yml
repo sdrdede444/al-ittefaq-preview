@@ -25,23 +25,36 @@ jobs:
           mkdir -p /tmp/import
           python3 - "$ZIP" <<'PY'
           import os, sys, zipfile
-          zpath = sys.argv[1]
-          print('is_zipfile:', zipfile.is_zipfile(zpath))
-          with zipfile.ZipFile(zpath) as z:
-              names = z.namelist()
-              print('entries:', len(names))
-              for n in names[:80]:
-                  print('ZIPENTRY', n)
-              for info in z.infolist():
-                  name = info.filename.replace(chr(92), '/')
-                  if not name or name.endswith('/'):
-                      continue
-                  dest = os.path.normpath(os.path.join('/tmp/import', name))
-                  if not dest.startswith('/tmp/import/'):
-                      continue
-                  os.makedirs(os.path.dirname(dest), exist_ok=True)
-                  with z.open(info) as src, open(dest, 'wb') as out:
-                      out.write(src.read())
+          def extract(zpath, dest_root):
+              print('EXTRACT', zpath, '->', dest_root, 'is_zipfile:', zipfile.is_zipfile(zpath))
+              with zipfile.ZipFile(zpath) as z:
+                  names = z.namelist()
+                  print('entries:', len(names))
+                  for n in names[:80]:
+                      print('ZIPENTRY', n)
+                  for info in z.infolist():
+                      name = info.filename.replace(chr(92), '/')
+                      if not name or name.endswith('/'):
+                          continue
+                      dest = os.path.normpath(os.path.join(dest_root, name))
+                      if not dest.startswith(os.path.normpath(dest_root) + '/'):
+                          continue
+                      os.makedirs(os.path.dirname(dest), exist_ok=True)
+                      with z.open(info) as src, open(dest, 'wb') as out:
+                          out.write(src.read())
+          extract(sys.argv[1], '/tmp/import')
+          for depth in range(5):
+              nested = []
+              for root, dirs, files in os.walk('/tmp/import'):
+                  for f in files:
+                      if f.lower().endswith('.zip'):
+                          nested.append(os.path.join(root, f))
+              if not nested:
+                  break
+              print('NESTED depth', depth, nested)
+              for zp in nested:
+                  extract(zp, os.path.dirname(zp))
+                  os.remove(zp)
           PY
           find /tmp/import -maxdepth 3 -print | sort | awk 'NR<=120'
           MAIN=$(find /tmp/import -name main.dart.js -printf '%d %p\n' | sort -n | awk 'NR==1' | cut -d' ' -f2-)
