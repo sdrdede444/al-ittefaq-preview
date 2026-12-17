@@ -1,0 +1,15 @@
+name: rename-zip2
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git mv al-ittefaq-web-1.5.7.zip al-ittefaq-web.zip
+          git commit -m "Rename web zip to al-ittefaq-web.zip"
+          git push
