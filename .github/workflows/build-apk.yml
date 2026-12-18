@@ -1,0 +1,153 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform folders if missing
+        working-directory: app
+        run: |
+          if [ ! -d android ]; then flutter create --platforms=android --project-name al_ittefaq_app .; fi
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" || "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Patch Gradle
+        working-directory: app
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, re
+          for name in ('android/app/build.gradle.kts', 'android/app/build.gradle'):
+              p = pathlib.Path(name)
+              if not p.exists(): continue
+              s = p.read_text()
+              s = re.sub(r'compileSdk\s*=?\s*[^\n]+', 'compileSdk = 36', s, count=1)
+              s = re.sub(r'targetSdk\s*=?\s*[^\n]+', 'targetSdk = 36', s, count=1)
+              s = re.sub(r'applicationId\s*=?\s*"[^"]*"', 'applicationId = "com.example.al_ittefaq_app"', s, count=1)
+              if 'al-ittefaq-release.jks' not in s:
+                  if name.endswith('.kts'):
+                      signing = '    signingConfigs {\n        create("release") {\n            storeFile = file("../../signing/al-ittefaq-release.jks")\n            storePassword = "alittefaq123"\n            keyAlias = "alittefaq"\n            keyPassword = "alittefaq123"\n            storeType = "PKCS12"\n        }\n    }\n'
+                      s = s.replace('    buildTypes {', signing + '    buildTypes {', 1)
+                      s = s.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+                  else:
+                      signing = '    signingConfigs {\n        release {\n            storeFile file("../../signing/al-ittefaq-release.jks")\n            storePassword "alittefaq123"\n            keyAlias "alittefaq"\n            keyPassword "alittefaq123"\n            storeType "PKCS12"\n        }\n    }\n'
+                      s = s.replace('    buildTypes {', signing + '    buildTypes {', 1)
+                      s = s.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+              p.write_text(s)
+          PYEOF
+      - name: Patch AndroidManifest
+        working-directory: app
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, re
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'android.permission.INTERNET' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          if 'USE_BIOMETRIC' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <application', 1)
+          if '<queries>' not in s:
+              q = '<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent></queries>\n    '
+              s = s.replace('<application', q + '<application', 1)
+          s = re.sub(r'android:label="[^"]*"', 'android:label="Al Ittefaq Pro"', s, count=1)
+          p.write_text(s)
+          PYEOF
+      - name: Patch MainActivity
+        working-directory: app
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+          for p in pathlib.Path('android/app/src/main/kotlin').rglob('MainActivity.kt'):
+              s = p.read_text()
+              s = s.replace('io.flutter.embedding.android.FlutterActivity', 'io.flutter.embedding.android.FlutterFragmentActivity')
+              s = s.replace(': FlutterActivity()', ': FlutterFragmentActivity()')
+              if 'al_ittefaq/apk' not in s:
+                  s = s.replace('import io.flutter.embedding.android.FlutterFragmentActivity', 'import io.flutter.embedding.android.FlutterFragmentActivity\nimport io.flutter.embedding.engine.FlutterEngine\nimport io.flutter.plugin.common.MethodChannel')
+                  s = s.replace('class MainActivity : FlutterFragmentActivity()', 'class MainActivity : FlutterFragmentActivity() {\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {\n        super.configureFlutterEngine(flutterEngine)\n        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "al_ittefaq/apk").setMethodCallHandler { call, result ->\n            if (call.method == "getApkPath") { result.success(applicationInfo.sourceDir) } else { result.notImplemented() }\n        }\n    }\n}')
+              p.write_text(s)
+          PYEOF
+      - name: Patch installApk fix49
+        working-directory: app
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'REQUEST_INSTALL_PACKAGES' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>' + chr(10) + '    <application', 1)
+          if 'FileProvider' not in s:
+              provider = '<provider android:name="androidx.core.content.FileProvider" android:authorities="' + chr(36) + '{applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>'
+              s = s.replace('</application>', provider + '</application>', 1)
+          p.write_text(s)
+          xml = pathlib.Path('android/app/src/main/res/xml/file_paths.xml')
+          xml.parent.mkdir(parents=True, exist_ok=True)
+          xml.write_text('<?xml version="1.0" encoding="utf-8"?>' + chr(10) + '<paths><external-cache-path name="external_cache" path="."/><external-files-path name="external_files" path="."/><external-path name="external" path="."/><files-path name="files" path="."/><cache-path name="cache" path="."/></paths>' + chr(10))
+          for a in pathlib.Path('android/app/src/main').rglob('MainActivity.kt'):
+              t = a.read_text()
+              if 'installApk' not in t:
+                  t = t.replace('import io.flutter.embedding.engine.FlutterEngine', 'import android.content.Intent' + chr(10) + 'import android.net.Uri' + chr(10) + 'import android.os.Build' + chr(10) + 'import android.provider.Settings' + chr(10) + 'import androidx.core.content.FileProvider' + chr(10) + 'import io.flutter.embedding.engine.FlutterEngine' + chr(10) + 'import java.io.File', 1)
+                  old = 'if (call.method == "getApkPath") { result.success(applicationInfo.sourceDir) } else { result.notImplemented() }'
+                  lines = []
+                  lines.append('if (call.method == "getApkPath") { result.success(applicationInfo.sourceDir) } else if (call.method == "installApk") {')
+                  lines.append('val path = call.arguments as? String')
+                  lines.append('if (path == null) { result.error("BAD_PATH", "path missing", null); return@setMethodCallHandler }')
+                  lines.append('if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {')
+                  lines.append('startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))')
+                  lines.append('result.success("permission")')
+                  lines.append('} else {')
+                  lines.append('val apkFile = File(path)')
+                  lines.append('val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", apkFile)')
+                  lines.append('val intent = Intent(Intent.ACTION_VIEW)')
+                  lines.append('intent.setDataAndType(uri, "application/vnd.android.package-archive")')
+                  lines.append('intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)')
+                  lines.append('startActivity(intent)')
+                  lines.append('result.success("installing")')
+                  lines.append('}')
+                  lines.append('} else { result.notImplemented() }')
+                  t = t.replace(old, chr(10).join(lines), 1)
+                  a.write_text(t)
+                  print('installApk patched', a)
+          PYEOF
+      - name: Get packages
+        working-directory: app
+        run: flutter pub get
+      - name: Force compileSdk 36 for ALL plugin subprojects
+        working-directory: app
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, re, os
+          cache = pathlib.Path(os.path.expanduser('~/.pub-cache/hosted/pub.dev'))
+          n = 0
+          if cache.exists():
+              for g in cache.glob('*/android/build.gradle*'):
+                  t = g.read_text(errors='ignore')
+                  t2 = re.sub(r'(compileSdk(?:Version)?\s*=?\s*)3[0-5]\b', r'\g<1>36', t)
+                  if t2 != t:
+                      g.write_text(t2); n += 1; print('plugin compileSdk->36', g.parent.parent.name)
+          print('plugins patched', n)
+          PYEOF
+      - name: Apply app icon
+        working-directory: app
+        run: dart run flutter_launcher_icons
+      - name: Analyze
+        working-directory: app
+        run: flutter analyze || true
+      - name: Build APK
+        working-directory: app
+        run: flutter build apk --release
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-ittefaq-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk

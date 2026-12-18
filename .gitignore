@@ -1,0 +1,28 @@
+# secrets / env
+.env
+*.env
+!.env.example
+# databases & uploads
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/data/
+uploads/
+# node
+node_modules/
+# flutter / android build
+app/build/
+app/.dart_tool/
+app/.packages
+app/.pub-cache/
+app/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+key.properties
+# os / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,49 @@
+name: Build Web App
+# Manual run. Produces web build zip (runs in browser on any Windows 7-11, 32/64-bit).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/build-web.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate web platform folder if missing
+        working-directory: app
+        run: |
+          if [ ! -d web ]; then flutter create --platforms=web --project-name al_ittefaq_app .; fi
+      - name: Get packages
+        working-directory: app
+        run: flutter pub get
+      - name: Analyze (non-blocking)
+        working-directory: app
+        run: flutter analyze || true
+      - name: Build web release
+        working-directory: app
+        run: flutter build web --release --base-href /al-ittefaq-preview/
+      - name: Zip web build
+        run: cd app/build && zip -r ../../Al-Ittefaq-Web.zip web
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-ittefaq-web
+          path: Al-Ittefaq-Web.zip
+
+      - name: Publish web build to web-build branch (preview)
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan web-build-tmp
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          cp -r app/build/web/* .
+          touch .nojekyll
+          git add -A
+          git commit -m "Web preview build $GITHUB_SHA"
+          git push -f origin HEAD:web-build

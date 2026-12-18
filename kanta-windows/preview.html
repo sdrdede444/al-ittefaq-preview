@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Al Ittefaq Kanta — الاتفاق کانٹا</title>
+<style>
+  :root{--green:#0b3d2e;--green2:#116149;--gold:#c9a227;--mint:#e6f4ec;--bg:#eef4f0;
+    --card:#fff;--ink:#17352a;--muted:#5f7a6e;--red:#b3261e;--amber:#fff4d6}
+  *{box-sizing:border-box;font-family:"Segoe UI","Noto Nastaliq Urdu","Noto Naskh Arabic",Tahoma,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;
+    padding:14px 20px;border-bottom:4px solid var(--gold);border-radius:0 0 22px 22px;
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:26px;letter-spacing:.3px}
+  header .sub{opacity:.9;font-size:14px}
+  .pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+    color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
+  .pill.on{background:var(--gold);color:#17352a;font-weight:700}
+  nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
+  nav button{border:1px solid #cfe3d8;background:#fff;border-radius:999px;
+    padding:9px 18px;font-size:16px;cursor:pointer;font-weight:600}
+  nav button.on{background:var(--green);color:#fff}
+  main{padding:14px 16px 40px;max-width:1280px;margin:auto}
+  .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:18px;padding:16px;
+    box-shadow:0 4px 18px rgba(11,61,46,.10);margin-bottom:14px}
+  .card h2{margin:0 0 12px;font-size:20px;color:var(--green)}
+  label{display:block;font-size:14px;color:var(--muted);margin:8px 0 4px;font-weight:600}
+  input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid #cfe3d8;
+    border-radius:12px;font-size:17px;background:#fbfefd}
+  input:focus,select:focus{outline:2px solid var(--gold);border-color:var(--green2)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:700px){.row,.row3{grid-template-columns:1fr}}
+  .big{font-size:30px;font-weight:800;text-align:center;padding:10px;
+    background:var(--mint);border-radius:14px;color:var(--green)}
+  .big small{display:block;font-size:14px;color:var(--muted);font-weight:600}
+  button.act{background:var(--green);color:#fff;border:0;border-radius:999px;
+    padding:12px 22px;font-size:17px;font-weight:700;cursor:pointer}
+  button.act.gold{background:var(--gold);color:#17352a}
+  button.act.ghost{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+  button.act:disabled{opacity:.5}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{padding:8px 6px;border-bottom:1px solid #e2efe7;text-align:start}
+  tr.click{cursor:pointer} tr.click:hover{background:var(--mint)}
+  .tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+  .tag.pending{background:var(--amber);color:#7a5b00}
+  .tag.complete{background:var(--mint);color:var(--green)}
+  .tag.queue{background:#fde8e8;color:var(--red)}
+  .note{color:var(--muted);font-size:14px;line-height:1.7}
+  .status{font-weight:700}
+  .hidden{display:none!important}
+  /* ---- parchi print ---- */
+  #parchi{background:#fff;border:2px solid var(--green);border-radius:8px;
+    padding:18px;max-width:560px;margin:auto}
+  #parchi .head{text-align:center;border-bottom:2px solid var(--gold);padding-bottom:8px}
+  #parchi h3{margin:0;font-size:24px;color:var(--green)}
+  #parchi table td:first-child{color:var(--muted);width:42%;font-weight:600}
+  #parchi .sign{display:flex;justify-content:space-between;margin-top:34px;font-size:14px}
+  @media print{
+    body *{visibility:hidden}
+    #parchi,#parchi *{visibility:visible}
+    #parchi{position:absolute;inset:0;border:0;max-width:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AL ITTEFAQ KANTA</h1>
+    <div class="sub" data-i="mill">الاتفاق رائس ملز — رحیم یار خان</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span class="status" id="syncStatus"></span>
+    <button class="pill" id="langUr">اردو</button>
+    <button class="pill" id="langEn">English</button>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="new" class="on" data-i="tabNew">نیا وزن</button>
+  <button data-tab="pending" data-i="tabPending">دوسرا وزن باقی</button>
+  <button data-tab="records" data-i="tabRecords">ریکارڈ / تلاش</button>
+  <button data-tab="codes" data-i="tabCodes">کوڈز (پارٹی / ورائٹی)</button>
+  <button data-tab="settings" data-i="tabSettings">ترتیب / سرور</button>
+</nav>
+
+<main>
+<!-- ============ NEW WEIGHING ============ -->
+<section id="tab-new">
+  <div class="grid">
+    <div class="card">
+      <h2 data-i="newTitle">نیا کانٹا وزن</h2>
+      <div class="row">
+        <div><label data-i="direction">آمد / نکاسی</label>
+          <select id="direction">
+            <option value="in" data-i="dirIn">آمد (اندر)</option>
+            <option value="out" data-i="dirOut">نکاسی (باہر)</option>
+          </select></div>
+        <div><label data-i="parchiNo">کانٹا پرچی نمبر</label>
+          <input id="parchiNo" readonly></div>
+      </div>
+      <div class="row">
+        <div><label data-i="date">تاریخ</label><input id="date" type="date"></div>
+        <div><label data-i="time">وقت</label><input id="time" type="time"></div>
+      </div>
+      <div class="row">
+        <div><label data-i="partyCode">پارٹی کوڈ</label>
+          <input id="partyCode" list="partyCodeList" autocomplete="off"
+            placeholder="PTY-01">
+          <datalist id="partyCodeList"></datalist></div>
+        <div><label data-i="party">پارٹی کا نام</label>
+          <input id="party" list="partyList" autocomplete="off">
+          <datalist id="partyList"></datalist></div>
+      </div>
+      <div id="partyHistory" class="note"></div>
+      <div class="row">
+        <div><label data-i="vehicle">گاڑی نمبر</label>
+          <input id="vehicle" autocomplete="off" placeholder="TKS 016"></div>
+        <div><label data-i="operator">کانٹا آپریٹر</label>
+          <input id="operator" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div><label data-i="productCode">ورائٹی / پروڈکٹ کوڈ</label>
+          <input id="productCode" list="codeList" autocomplete="off"
+            placeholder="P-101">
+          <datalist id="codeList"></datalist></div>
+        <div><label data-i="product">پروڈکٹ</label>
+          <input id="product" autocomplete="off" placeholder="SUPER PADY"></div>
+      </div>
+      <div class="row3">
+        <div><label data-i="variety">ورائٹی</label><input id="variety"></div>
+        <div><label data-i="category">قسم</label>
+          <select id="category">
+            <option value="paddy" data-i="catPaddy">دھان</option>
+            <option value="rice" data-i="catRice">چاول</option>
+            <option value="other" data-i="catOther">دیگر</option>
+          </select></div>
+        <div><label data-i="bags">بوریاں</label>
+          <input id="bags" type="number" min="0" step="1"></div>
+      </div>
+      <div class="row">
+        <div><label data-i="location">جگہ</label>
+          <select id="location">
+            <option value="hodi" data-i="locHodi">ہودی پر</option>
+            <option value="shed" data-i="locShed">شیڈ کے نیچے</option>
+          </select></div>
+        <div id="chhataWrap" class="hidden"><label data-i="chhata">چھٹہ نمبر</label>
+          <input id="chhataNumber" type="number" min="0"></div>
+      </div>
+      <label data-i="note">نوٹ</label><input id="note">
+    </div>
+
+    <div>
+      <div class="card">
+        <h2 data-i="weights">وزن</h2>
+        <label data-i="firstWeight">پہلا وزن (کلو)</label>
+        <div style="display:flex;gap:8px">
+          <input id="firstWeightKg" type="number" min="0" step="0.001"
+            style="font-size:24px;font-weight:800">
+          <button class="act ghost" id="capFirst" data-i="capture">اسکیل سے لیں</button>
+        </div>
+        <label data-i="secondWeight">دوسرا وزن (کلو) — خالی چھوڑیں تو بعد میں</label>
+        <div style="display:flex;gap:8px">
+          <input id="secondWeightKg" type="number" min="0" step="0.001"
+            style="font-size:24px;font-weight:800">
+          <button class="act ghost" id="capSecond" data-i="capture">اسکیل سے لیں</button>
+        </div>
+        <div class="row">
+          <div><label data-i="driver">ڈرائیور</label>
+            <select id="driverWith">
+              <option value="without" data-i="driverWithout">ڈرائیور کے بغیر وزن</option>
+              <option value="with" data-i="driverWith">ڈرائیور سمیت وزن</option>
+            </select></div>
+          <div id="driverKgWrap" class="hidden">
+            <label data-i="driverKg">ڈرائیور کا وزن (کلو) کٹے گا</label>
+            <input id="driverWeightKg" type="number" min="0" step="0.001" value="80">
+          </div>
+        </div>
+        <label data-i="maundRate">من کا حساب</label>
+        <select id="kgPerMaund">
+          <option value="37.324">37.324 کلو = 1 من (کانٹا)</option>
+          <option value="40">40 کلو = 1 من (ایپ)</option>
+        </select>
+        <div class="row" style="margin-top:14px">
+          <div class="big"><small data-i="netKg">خالص وزن (کلو)</small>
+            <span id="netKg">—</span></div>
+          <div class="big"><small data-i="netMaund">خالص وزن (من)</small>
+            <span id="netMaund">—</span></div>
+        </div>
+        <div class="btns">
+          <button class="act" id="saveBtn" data-i="save">محفوظ کریں</button>
+          <button class="act gold" id="savePrintBtn" data-i="savePrint">محفوظ + پرچی پرنٹ</button>
+          <button class="act ghost" id="clearBtn" data-i="clear">نیا / صاف</button>
+        </div>
+        <p class="note" data-i="saveHint">محفوظ کرتے ہی اندراج سرور پر جائے گا اور ایپ کے گیٹ / اسٹاک میں نظر آئے گا۔ انٹرنیٹ بند ہو تو قطار میں رہے گا اور خود بھیج دیا جائے گا۔</p>
+      </div>
+      <div class="card hidden" id="parchiCard">
+        <h2 data-i="parchi">کانٹا پرچی</h2>
+        <div id="parchi"></div>
+        <div class="btns">
+          <button class="act gold" onclick="window.print()" data-i="print">پرنٹ کریں</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PENDING ============ -->
+<section id="tab-pending" class="hidden">
+  <div class="card">
+    <h2 data-i="pendingTitle">دوسرا وزن باقی گاڑیاں</h2>
+    <div id="pendingList"></div>
+  </div>
+</section>
+
+<!-- ============ RECORDS ============ -->
+<section id="tab-records" class="hidden">
+  <div class="card">
+    <h2 data-i="recordsTitle">پرانا ریکارڈ / تلاش</h2>
+    <div class="row">
+      <div><label data-i="search">پرچی نمبر / گیٹ نمبر / گاڑی / پارٹی / کوڈ</label>
+        <input id="searchQ" autocomplete="off"></div>
+      <div><label data-i="date">تاریخ</label><input id="searchDate" type="date"></div>
+    </div>
+    <div class="btns">
+      <button class="act" id="searchBtn" data-i="searchBtn">تلاش کریں</button>
+      <button class="act ghost" id="todayBtn" data-i="todayBtn">آج کا ریکارڈ</button>
+    </div>
+    <div id="recordsList" style="margin-top:12px"></div>
+  </div>
+  <div class="card hidden" id="recordParchiCard">
+    <div id="recordParchi"></div>
+    <div class="btns">
+      <button class="act gold" onclick="printRecord()" data-i="print">پرنٹ کریں</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CODES ============ -->
+<section id="tab-codes" class="hidden">
+  <div class="grid">
+    <div class="card">
+      <h2 data-i="partyCodes">پارٹی کوڈز</h2>
+      <div id="partyCodesList"></div>
+      <div class="row">
+        <div><label data-i="code">کوڈ</label><input id="newPartyCode"></div>
+        <div><label data-i="party">پارٹی کا نام</label><input id="newPartyName"></div>
+      </div>
+      <label data-i="phone">موبائل</label><input id="newPartyPhone">
+      <div class="btns"><button class="act" id="addPartyBtn" data-i="addCode">کوڈ شامل کریں</button></div>
+      <p class="note" data-i="partyCodeHint">کوڈ شامل کرنا صرف مین ایڈمن کر سکتا ہے۔ یہی فہرست ایپ کی سیٹنگ میں بھی ہے، دونوں جگہ خود تازہ ہو جاتی ہے۔</p>
+    </div>
+    <div class="card">
+      <h2 data-i="varietyCodes">ورائٹی / پروڈکٹ کوڈز</h2>
+      <div id="codesList"></div>
+      <div class="row">
+        <div><label data-i="code">کوڈ</label><input id="newCode"></div>
+        <div><label data-i="product">پروڈکٹ کا نام</label><input id="newCodeName"></div>
+      </div>
+      <div class="row">
+        <div><label data-i="variety">ورائٹی</label><input id="newCodeVariety"></div>
+        <div><label data-i="category">قسم</label>
+          <select id="newCodeCategory">
+            <option value="paddy" data-i="catPaddy">دھان</option>
+            <option value="rice" data-i="catRice">چاول</option>
+            <option value="other" data-i="catOther">دیگر</option>
+          </select></div>
+      </div>
+      <div class="btns"><button class="act" id="addCodeBtn" data-i="addCode">کوڈ شامل کریں</button></div>
+      <p class="note" data-i="codeHint">دھان کا کوڈ، چاول کا کوڈ اور دیگر کوڈ ایڈمن بنا سکتا ہے۔ کوڈ لکھتے ہی نام اور ورائٹی خود آ جائے گی۔</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="tab-settings" class="hidden">
+  <div class="grid">
+    <div class="card">
+      <h2 data-i="serverTitle">سرور / ایپ سے جوڑیں</h2>
+      <label data-i="serverAddr">سرور کا پتہ</label>
+      <input id="serverUrl" placeholder="http://13.236.70.170:8080">
+      <div class="row">
+        <div><label data-i="username">یوزرنیم</label><input id="username" autocomplete="off"></div>
+        <div><label data-i="password">پاس ورڈ</label><input id="password" type="password"></div>
+      </div>
+      <label data-i="operator">کانٹا آپریٹر کا نام</label>
+      <input id="operatorSetting" autocomplete="off">
+      <div class="btns">
+        <button class="act" id="loginBtn" data-i="login">لاگ اِن / جوڑیں</button>
+        <button class="act ghost" id="syncBtn" data-i="syncNow">قطار ابھی بھیجیں</button>
+      </div>
+      <p class="note" id="loginStatus"></p>
+      <p class="note" data-i="serverHint">یہی سرور ایپ میں لگا ہے۔ لاگ اِن کے بعد ہر وزن خود ایپ کے گیٹ اور اسٹاک میں چلا جائے گا۔ پاس ورڈ اس کمپیوٹر پر محفوظ نہیں ہوتا، صرف لاگ اِن کی نشانی رہتی ہے۔</p>
+    </div>
+    <div class="card">
+      <h2 data-i="scaleTitle">اسکیل (کانٹا مشین) ترتیب</h2>
+      <div class="row">
+        <div><label data-i="comPort">COM پورٹ</label>
+          <input id="comPort" placeholder="COM1"></div>
+        <div><label data-i="baud">Baud Rate</label>
+          <select id="baud">
+            <option>1200</option><option>2400</option><option>4800</option>
+            <option selected>9600</option><option>19200</option><option>38400</option>
+          </select></div>
+      </div>
+      <div class="btns">
+        <button class="act ghost" id="scaleBtn" data-i="scaleConnect">اسکیل جوڑیں (USB / Serial)</button>
+      </div>
+      <p class="note" id="scaleStatus"></p>
+      <p class="note" data-i="scaleHint">نوٹ: اسکیل جوڑنا ابھی آزمائشی ہے۔ ہر کانٹا مشین کا طریقہ الگ ہوتا ہے، اس لیے اصل مشین پر جانچ کر اس کا طریقہ لگایا جائے گا۔ تب تک وزن ہاتھ سے لکھیں، سارا حساب خود ہو جائے گا۔</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('kanta_' + k);
+    return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { localStorage.setItem('kanta_' + k, JSON.stringify(v)); },
+};
+let lang = store.get('lang', 'ur');
+let settings = store.get('settings', { serverUrl: '', username: '',
+  operator: '', comPort: 'COM1', baud: '9600', kgPerMaund: '37.324' });
+let token = store.get('token', '');
+let records = store.get('records', []);      // local copy (offline-first)
+let queue = store.get('queue', []);          // unsent clientIds / updates
+let parties = store.get('parties', []);
+let codes = store.get('codes', []);
+let editingClientId = null;
+let scaleWeight = null;
+
+const I18N = {
+  mill: ['الاتفاق رائس ملز — رحیم یار خان', 'Al Ittefaq Rice Mills — Rahim Yar Khan'],
+  tabNew: ['نیا وزن', 'New Weighing'], tabPending: ['دوسرا وزن باقی', 'Second Weight Pending'],
+  tabRecords: ['ریکارڈ / تلاش', 'Records / Search'],
+  tabCodes: ['کوڈز (پارٹی / ورائٹی)', 'Codes (Party / Variety)'],
+  tabSettings: ['ترتیب / سرور', 'Settings / Server'],
+  newTitle: ['نیا کانٹا وزن', 'New Kanta Weighing'],
+  direction: ['آمد / نکاسی', 'Arrival / Out'], dirIn: ['آمد (اندر)', 'Arrival (In)'],
+  dirOut: ['نکاسی (باہر)', 'Out (Nikasi)'], parchiNo: ['کانٹا پرچی نمبر', 'Kanta Parchi No'],
+  date: ['تاریخ', 'Date'], time: ['وقت', 'Time'],
+  partyCode: ['پارٹی کوڈ', 'Party Code'], party: ['پارٹی کا نام', 'Party Name'],
+  vehicle: ['گاڑی نمبر', 'Vehicle Number'], operator: ['کانٹا آپریٹر', 'Kanta Operator'],
+  productCode: ['ورائٹی / پروڈکٹ کوڈ', 'Variety / Product Code'],
+  product: ['پروڈکٹ', 'Product'], variety: ['ورائٹی', 'Variety'],
+  category: ['قسم', 'Category'], catPaddy: ['دھان', 'Paddy'],
+  catRice: ['چاول', 'Rice'], catOther: ['دیگر', 'Other'],
+  bags: ['بوریاں', 'Bags'], location: ['جگہ', 'Location'],
+  locHodi: ['ہودی پر', 'On Hodi'], locShed: ['شیڈ کے نیچے', 'Under Shed'],
+  chhata: ['چھٹہ نمبر', 'Chhata Number'], note: ['نوٹ', 'Note'],
+  weights: ['وزن', 'Weights'], firstWeight: ['پہلا وزن (کلو)', 'First Weight (kg)'],
+  secondWeight: ['دوسرا وزن (کلو) — خالی چھوڑیں تو بعد میں', 'Second Weight (kg) — leave empty for later'],
+  capture: ['اسکیل سے لیں', 'From Scale'], driver: ['ڈرائیور', 'Driver'],
+  driverWithout: ['ڈرائیور کے بغیر وزن', 'Weight without Driver'],
+  driverWith: ['ڈرائیور سمیت وزن', 'Weight with Driver'],
+  driverKg: ['ڈرائیور کا وزن (کلو) کٹے گا', 'Driver Weight (kg) to deduct'],
+  maundRate: ['من کا حساب', 'Maund Calculation'],
+  netKg: ['خالص وزن (کلو)', 'Net Weight (kg)'], netMaund: ['خالص وزن (من)', 'Net Weight (Maund)'],
+  save: ['محفوظ کریں', 'Save'], savePrint: ['محفوظ + پرچی پرنٹ', 'Save + Print Parchi'],
+  clear: ['نیا / صاف', 'New / Clear'], parchi: ['کانٹا پرچی', 'Kanta Parchi'],
+  print: ['پرنٹ کریں', 'Print'],
+  saveHint: ['محفوظ کرتے ہی اندراج سرور پر جائے گا اور ایپ کے گیٹ / اسٹاک میں نظر آئے گا۔ انٹرنیٹ بند ہو تو قطار میں رہے گا اور خود بھیج دیا جائے گا۔',
+    'Saving sends the entry to the server; it appears in the app gate/stock. If internet is off it stays in the queue and is sent automatically.'],
+  pendingTitle: ['دوسرا وزن باقی گاڑیاں', 'Vehicles Waiting for Second Weight'],
+  recordsTitle: ['پرانا ریکارڈ / تلاش', 'Past Records / Search'],
+  search: ['پرچی نمبر / گیٹ نمبر / گاڑی / پارٹی / کوڈ', 'Parchi / Gate / Vehicle / Party / Code'],
+  searchBtn: ['تلاش کریں', 'Search'], todayBtn: ['آج کا ریکارڈ', "Today's Records"],
+  partyCodes: ['پارٹی کوڈز', 'Party Codes'], varietyCodes: ['ورائٹی / پروڈکٹ کوڈز', 'Variety / Product Codes'],
+  code: ['کوڈ', 'Code'], phone: ['موبائل', 'Mobile'], addCode: ['کوڈ شامل کریں', 'Add Code'],
+  partyCodeHint: ['کوڈ شامل کرنا صرف مین ایڈمن کر سکتا ہے۔ یہی فہرست ایپ کی سیٹنگ میں بھی ہے، دونوں جگہ خود تازہ ہو جاتی ہے۔',
+    'Only the main admin can add codes. The same list is in the app settings; both stay in sync.'],
+  codeHint: ['دھان کا کوڈ، چاول کا کوڈ اور دیگر کوڈ ایڈمن بنا سکتا ہے۔ کوڈ لکھتے ہی نام اور ورائٹی خود آ جائے گی۔',
+    'Admin can create paddy, rice and other codes. Typing a code fills name and variety automatically.'],
+  serverTitle: ['سرور / ایپ سے جوڑیں', 'Connect to Server / App'],
+  serverAddr: ['سرور کا پتہ', 'Server Address'], username: ['یوزرنیم', 'Username'],
+  password: ['پاس ورڈ', 'Password'], login: ['لاگ اِن / جوڑیں', 'Login / Connect'],
+  syncNow: ['قطار ابھی بھیجیں', 'Send Queue Now'],
+  serverHint: ['یہی سرور ایپ میں لگا ہے۔ لاگ اِن کے بعد ہر وزن خود ایپ کے گیٹ اور اسٹاک میں چلا جائے گا۔ پاس ورڈ اس کمپیوٹر پر محفوظ نہیں ہوتا، صرف لاگ اِن کی نشانی رہتی ہے۔',
+    'This is the same server as the app. After login every weighing goes to the app gate and stock. The password is not stored on this computer, only the login token.'],
+  scaleTitle: ['اسکیل (کانٹا مشین) ترتیب', 'Scale (Weighbridge) Settings'],
+  comPort: ['COM پورٹ', 'COM Port'], baud: ['Baud Rate', 'Baud Rate'],
+  scaleConnect: ['اسکیل جوڑیں (USB / Serial)', 'Connect Scale (USB / Serial)'],
+  scaleHint: ['نوٹ: اسکیل جوڑنا ابھی آزمائشی ہے۔ ہر کانٹا مشین کا طریقہ الگ ہوتا ہے، اس لیے اصل مشین پر جانچ کر اس کا طریقہ لگایا جائے گا۔ تب تک وزن ہاتھ سے لکھیں، سارا حساب خود ہو جائے گا۔',
+    'Note: scale connection is a placeholder for now. Every weighbridge indicator speaks differently, so it will be matched on the actual machine. Until then type the weight manually; all calculation is automatic.'],
+};
+const t = k => (I18N[k] || [k, k])[lang === 'ur' ? 0 : 1];
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach(el =>
+    el.textContent = t(el.dataset.i));
+  $('langUr').classList.toggle('on', lang === 'ur');
+  $('langEn').classList.toggle('on', lang === 'en');
+  renderAll();
+}
+$('langUr').onclick = () => { lang = 'ur'; store.set('lang', lang); applyLang(); };
+$('langEn').onclick = () => { lang = 'en'; store.set('lang', lang); applyLang(); };
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x =>
+    x.classList.toggle('on', x === b));
+  ['new','pending','records','codes','settings'].forEach(tab =>
+    $('tab-' + tab).classList.toggle('hidden', tab !== b.dataset.tab));
+  renderAll();
+});
+
+// ---------- API ----------
+async function api(method, path, body) {
+  const base = settings.serverUrl.replace(/\/+$/, '');
+  if (!base) throw new Error(lang === 'ur' ? 'سرور کا پتہ نہیں لکھا' : 'No server address');
+  const r = await fetch(base + path, { method,
+    headers: { 'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+async function login() {
+  settings.serverUrl = $('serverUrl').value.trim();
+  settings.username = $('username').value.trim();
+  settings.operator = $('operatorSetting').value.trim();
+  store.set('settings', settings);
+  const j = await api('POST', '/api/login',
+    { username: settings.username, password: $('password').value });
+  token = j.token; store.set('token', token);
+  if (!settings.operator && j.user) settings.operator = j.user.name || '';
+  store.set('settings', settings);
+  $('operator').value = settings.operator;
+  $('operatorSetting').value = settings.operator;
+  $('loginStatus').textContent = (lang === 'ur' ? 'جوڑ گیا: ' : 'Connected: ') +
+    (j.user ? j.user.name : settings.username);
+  await refreshFromServer();
+  await syncQueue();
+}
+$('loginBtn').onclick = () => login().catch(e =>
+  $('loginStatus').textContent = '✗ ' + e.message);
+
+async function refreshFromServer() {
+  if (!token) return;
+  try {
+    const [k, p, c] = await Promise.all([
+      api('GET', '/api/kanta'), api('GET', '/api/kanta/parties'),
+      api('GET', '/api/kanta/codes')]);
+    parties = p.parties || []; codes = c.codes || [];
+    store.set('parties', parties); store.set('codes', codes);
+    // Server records replace synced local ones; unsent local stay.
+    const serverIds = new Set((k.kanta || []).map(r => r.clientId));
+    records = [...(k.kanta || []),
+      ...records.filter(r => !r.serverId && !serverIds.has(r.clientId))];
+    store.set('records', records);
+    if (k.nextParchiNo && !editingClientId)
+      $('parchiNo').value = k.nextParchiNo;
+  } catch (e) { /* offline: local copy stays */ }
+  renderAll();
+}
+
+// ---------- offline queue sync ----------
+async function syncQueue() {
+  if (!token || !queue.length) { renderSync(); return; }
+  const still = [];
+  for (const clientId of queue) {
+    const rec = records.find(r => r.clientId === clientId);
+    if (!rec) continue;
+    try {
+      let j;
+      if (rec.serverId) // second weight completion for a pending entry
+        j = await api('PUT', '/api/kanta/' + rec.serverId, payloadOf(rec));
+      else
+        j = await api('POST', '/api/kanta', payloadOf(rec));
+      Object.assign(rec, j.item, { serverId: j.item.id });
+    } catch (e) { still.push(clientId); }
+  }
+  queue = still; store.set('queue', queue); store.set('records', records);
+  renderAll();
+}
+$('syncBtn').onclick = () => syncQueue();
+window.addEventListener('online', syncQueue);
+setInterval(syncQueue, 60000);
+
+function payloadOf(r) {
+  return { clientId: r.clientId, date: r.date, time: r.time,
+    direction: r.direction, vehicle: r.vehicle, party: r.party,
+    partyCode: r.partyCode, product: r.product, productCode: r.productCode,
+    variety: r.variety, category: r.category, bags: r.bags,
+    location: r.location, chhataNumber: r.chhataNumber,
+    firstWeightKg: r.firstWeightKg, secondWeightKg: r.secondWeightKg,
+    driverWith: r.driverWith, driverWeightKg: r.driverWeightKg,
+    kgPerMaund: r.kgPerMaund, operator: r.operator, note: r.note };
+}
+function renderSync() {
+  $('syncStatus').textContent = queue.length
+    ? '⏳ ' + queue.length + (lang === 'ur' ? ' اندراج بھیجنا باقی' : ' waiting to send')
+    : (token ? '✓ ' + (lang === 'ur' ? 'سرور سے جڑا ہے' : 'Connected')
+             : (lang === 'ur' ? 'لاگ اِن نہیں' : 'Not logged in'));
+}
+
+// ---------- form ----------
+const num = v => v === '' || v === null || v === undefined ? null : Number(v);
+function netOf(first, second, driverWith, driverKg) {
+  if (first === null || second === null) return null;
+  return Math.round((Math.abs(first - second) -
+    (driverWith ? (driverKg || 0) : 0)) * 1000) / 1000;
+}
+function calc() {
+  const net = netOf(num($('firstWeightKg').value),
+    num($('secondWeightKg').value),
+    $('driverWith').value === 'with', num($('driverWeightKg').value));
+  $('netKg').textContent = net === null ? '—' : net.toLocaleString();
+  $('netMaund').textContent = net === null ? '—'
+    : (Math.round(net / Number($('kgPerMaund').value) * 1000) / 1000)
+        .toLocaleString();
+  $('driverKgWrap').classList.toggle('hidden',
+    $('driverWith').value !== 'with');
+  $('chhataWrap').classList.toggle('hidden', $('location').value !== 'shed');
+}
+['firstWeightKg','secondWeightKg','driverWeightKg','driverWith',
+ 'kgPerMaund','location'].forEach(id => $(id).addEventListener('input', calc));
+
+// code auto-fill: party code -> party name + history; variety code -> name
+$('partyCode').addEventListener('input', async () => {
+  const code = $('partyCode').value.trim().toLowerCase();
+  const p = parties.find(x => x.code.toLowerCase() === code);
+  if (p) {
+    $('party').value = p.name;
+    const mine = records.filter(r =>
+      (r.partyCode || '').toLowerCase() === code);
+    const kg = mine.reduce((a, r) => a + (+r.netWeightKg || 0), 0);
+    $('partyHistory').textContent = (lang === 'ur'
+      ? `اس پارٹی کا پرانا ریکارڈ: ${mine.length} پرچیاں، کل خالص ${kg.toLocaleString()} کلو`
+      : `Party history: ${mine.length} parchis, total net ${kg.toLocaleString()} kg`);
+    if (token) try {
+      const h = await api('GET', '/api/kanta/parties/' +
+        encodeURIComponent(p.code) + '/history');
+      $('partyHistory').textContent = (lang === 'ur'
+        ? `اس پارٹی کا پرانا ریکارڈ: ${h.totals.count} پرچیاں، ${h.totals.bags} بوری، کل خالص ${h.totals.netWeightKg.toLocaleString()} کلو (${h.totals.maund} من)`
+        : `Party history: ${h.totals.count} parchis, ${h.totals.bags} bags, total net ${h.totals.netWeightKg.toLocaleString()} kg (${h.totals.maund} maund)`);
+    } catch (e) { /* local history shown */ }
+  } else $('partyHistory').textContent = '';
+});
+$('productCode').addEventListener('input', () => {
+  const code = $('productCode').value.trim().toLowerCase();
+  const c = codes.find(x => x.code.toLowerCase() === code);
+  if (c) {
+    $('product').value = c.name;
+    if (c.variety) $('variety').value = c.variety;
+    if (c.category) $('category').value = c.category;
+  }
+});
+
+function formRecord() {
+  const first = num($('firstWeightKg').value);
+  const second = num($('secondWeightKg').value);
+  const driverWith = $('driverWith').value === 'with';
+  const driverKg = driverWith ? (num($('driverWeightKg').value) || 0) : 0;
+  const net = netOf(first, second, driverWith, driverKg);
+  const kgPerMaund = Number($('kgPerMaund').value);
+  return {
+    clientId: editingClientId ||
+      ('kanta-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
+    date: $('date').value, time: $('time').value,
+    direction: $('direction').value, vehicle: $('vehicle').value.trim(),
+    party: $('party').value.trim(), partyCode: $('partyCode').value.trim(),
+    product: $('product').value.trim(),
+    productCode: $('productCode').value.trim(),
+    variety: $('variety').value.trim(), category: $('category').value,
+    bags: num($('bags').value) || 0, location: $('location').value,
+    chhataNumber: $('location').value === 'shed'
+      ? num($('chhataNumber').value) : null,
+    firstWeightKg: first, secondWeightKg: second, driverWith,
+    driverWeightKg: driverKg, kgPerMaund, netWeightKg: net,
+    maund: net === null ? null
+      : Math.round(net / kgPerMaund * 1000) / 1000,
+    operator: $('operator').value.trim(), note: $('note').value.trim(),
+    parchiNo: num($('parchiNo').value), gateNo: null,
+    status: second === null ? 'pending' : 'complete',
+    createdAt: new Date().toISOString(),
+  };
+}
+async function save(print) {
+  const rec = formRecord();
+  if (!rec.vehicle || !rec.party || !rec.product ||
+      !(rec.firstWeightKg > 0)) {
+    alert(lang === 'ur'
+      ? 'گاڑی نمبر، پارٹی، پروڈکٹ اور پہلا وزن لازمی ہے'
+      : 'Vehicle, party, product and first weight are required');
+    return;
+  }
+  const old = records.find(r => r.clientId === rec.clientId);
+  if (old) Object.assign(old, rec, { serverId: old.serverId,
+    parchiNo: old.parchiNo, gateNo: old.gateNo });
+  else records.unshift(rec);
+  if (!queue.includes(rec.clientId)) queue.push(rec.clientId);
+  store.set('records', records); store.set('queue', queue);
+  editingClientId = null;
+  await syncQueue();
+  const saved = records.find(r => r.clientId === rec.clientId);
+  showParchi($('parchi'), saved);
+  $('parchiCard').classList.remove('hidden');
+  if (print) setTimeout(() => window.print(), 150);
+  clearForm(false);
+  refreshFromServer();
+}
+$('saveBtn').onclick = () => save(false);
+$('savePrintBtn').onclick = () => save(true);
+$('clearBtn').onclick = () => clearForm(true);
+function clearForm(resetParchi) {
+  editingClientId = null;
+  ['partyCode','party','vehicle','productCode','product','variety','bags',
+   'chhataNumber','note','firstWeightKg','secondWeightKg']
+    .forEach(id => $(id).value = '');
+  $('partyHistory').textContent = '';
+  const now = new Date();
+  $('date').value = now.toISOString().slice(0, 10);
+  $('time').value = now.toTimeString().slice(0, 5);
+  $('operator').value = settings.operator || '';
+  if (resetParchi) $('parchiCard').classList.add('hidden');
+  const maxParchi = records.reduce((m, r) =>
+    Math.max(m, +r.parchiNo || 0), 0);
+  $('parchiNo').value = maxParchi + 1;
+  calc(); renderAll();
+}
+function loadRecord(r) {
+  editingClientId = r.clientId;
+  $('direction').value = r.direction || 'in';
+  $('parchiNo').value = r.parchiNo || '';
+  $('date').value = r.date || ''; $('time').value = r.time || '';
+  $('partyCode').value = r.partyCode || ''; $('party').value = r.party || '';
+  $('vehicle').value = r.vehicle || ''; $('operator').value = r.operator || '';
+  $('productCode').value = r.productCode || '';
+  $('product').value = r.product || ''; $('variety').value = r.variety || '';
+  $('category').value = r.category || 'paddy'; $('bags').value = r.bags || '';
+  $('location').value = r.location || 'hodi';
+  $('chhataNumber').value = r.chhataNumber || '';
+  $('note').value = r.note || '';
+  $('firstWeightKg').value = r.firstWeightKg ?? '';
+  $('secondWeightKg').value = r.secondWeightKg ?? '';
+  $('driverWith').value = r.driverWith ? 'with' : 'without';
+  $('driverWeightKg').value = r.driverWeightKg || 80;
+  $('kgPerMaund').value = String(r.kgPerMaund || 37.324);
+  document.querySelector('nav button[data-tab="new"]').click();
+  calc();
+  $('secondWeightKg').focus();
+}
+
+// ---------- parchi ----------
+function parchiHtml(r) {
+  const row = (k, v) => v === null || v === undefined || v === '' ? ''
+    : `<tr><td>${k}</td><td><b>${v}</b></td></tr>`;
+  const ur = lang === 'ur';
+  return `<div class="head"><h3>AL ITTEFAQ RICE MILLS</h3>
+    <div>${ur ? 'الاتفاق رائس ملز' : 'Al Ittefaq Rice Mills'} —
+      Cantonment Area Chowk Bahdar Pur, Rahim Yar Khan</div>
+    <div>Tel: 068-5674500 / 0300-9676620</div>
+    <div><b>${ur ? 'کانٹا پرچی' : 'KANTA PARCHI'}</b></div></div>
+  <table>
+    ${row(ur ? 'پرچی نمبر' : 'Parchi No', r.parchiNo)}
+    ${row(ur ? 'گیٹ نمبر' : 'Gate No', r.gateNo)}
+    ${row(ur ? 'تاریخ / وقت' : 'Date / Time', (r.date || '') + ' ' + (r.time || ''))}
+    ${row(ur ? 'آمد / نکاسی' : 'Direction',
+      r.direction === 'out' ? (ur ? 'نکاسی' : 'Out') : (ur ? 'آمد' : 'Arrival'))}
+    ${row(ur ? 'پارٹی' : 'Party',
+      (r.partyCode ? r.partyCode + ' — ' : '') + (r.party || ''))}
+    ${row(ur ? 'گاڑی نمبر' : 'Vehicle', r.vehicle)}
+    ${row(ur ? 'پروڈکٹ' : 'Product',
+      (r.productCode ? r.productCode + ' — ' : '') + (r.product || '') +
+      (r.variety ? ' (' + r.variety + ')' : ''))}
+    ${row(ur ? 'بوریاں' : 'Bags', r.bags || '')}
+    ${row(ur ? 'پہلا وزن' : 'First Weight',
+      r.firstWeightKg != null ? r.firstWeightKg.toLocaleString() + ' kg' : '')}
+    ${row(ur ? 'دوسرا وزن' : 'Second Weight',
+      r.secondWeightKg != null ? r.secondWeightKg.toLocaleString() + ' kg'
+        : (ur ? 'باقی' : 'Pending'))}
+    ${r.driverWith ? row(ur ? 'ڈرائیور وزن کٹا' : 'Driver Weight Deducted',
+      (r.driverWeightKg || 0) + ' kg') : ''}
+    ${row(ur ? 'خالص وزن' : 'Net Weight',
+      r.netWeightKg != null ? r.netWeightKg.toLocaleString() + ' kg' : '')}
+    ${row(ur ? 'من' : 'Maund',
+      r.maund != null ? r.maund + ' (' + r.kgPerMaund + ' kg)' : '')}
+    ${row(ur ? 'کانٹا آپریٹر' : 'Kanta Operator', r.operator)}
+    ${row(ur ? 'نوٹ' : 'Note', r.note)}
+  </table>
+  <div class="sign"><span>${ur ? 'دستخط آپریٹر' : 'Operator Signature'}: __________</span>
+  <span>${ur ? 'دستخط پارٹی' : 'Party Signature'}: __________</span></div>`;
+}
+function showParchi(el, r) { el.innerHTML = parchiHtml(r); }
+let recordToPrint = null;
+function printRecord() {
+  if (!recordToPrint) return;
+  showParchi($('parchi'), recordToPrint);
+  $('parchiCard').classList.remove('hidden');
+  document.querySelector('nav button[data-tab="new"]').click();
+  setTimeout(() => window.print(), 150);
+}
+
+// ---------- lists ----------
+function recordRows(list, clickLoad) {
+  if (!list.length) return '<p class="note">' +
+    (lang === 'ur' ? 'کوئی ریکارڈ نہیں' : 'No records') + '</p>';
+  const ur = lang === 'ur';
+  return '<table><tr><th>' + (ur ? 'پرچی' : 'Parchi') + '</th><th>' +
+    (ur ? 'گیٹ' : 'Gate') + '</th><th>' + (ur ? 'تاریخ' : 'Date') +
+    '</th><th>' + (ur ? 'گاڑی' : 'Vehicle') + '</th><th>' +
+    (ur ? 'پارٹی' : 'Party') + '</th><th>' + (ur ? 'پروڈکٹ' : 'Product') +
+    '</th><th>' + (ur ? 'خالص کلو' : 'Net kg') + '</th><th>' +
+    (ur ? 'من' : 'Maund') + '</th><th></th></tr>' +
+    list.map(r => `<tr class="click" data-client="${r.clientId || ''}" data-id="${r.id || ''}">
+      <td>${r.parchiNo ?? '—'}</td><td>${r.gateNo ?? '—'}</td>
+      <td>${r.date || ''}</td><td>${r.vehicle || ''}</td>
+      <td>${r.partyCode ? r.partyCode + ' ' : ''}${r.party || ''}</td>
+      <td>${r.productCode ? r.productCode + ' ' : ''}${r.product || ''}</td>
+      <td>${r.netWeightKg != null ? r.netWeightKg.toLocaleString() : '—'}</td>
+      <td>${r.maund ?? '—'}</td>
+      <td><span class="tag ${r.status}">${r.status === 'pending'
+        ? (ur ? 'دوسرا وزن باقی' : 'Pending') : (ur ? 'مکمل' : 'Complete')}</span>
+      ${queue.includes(r.clientId)
+        ? '<span class="tag queue">' + (ur ? 'بھیجنا باقی' : 'Queued') + '</span>' : ''}
+      </td></tr>`).join('') + '</table>';
+}
+function bindRows(el, handler) {
+  el.querySelectorAll('tr.click').forEach(tr => tr.onclick = () => {
+    const r = records.find(x => x.clientId === tr.dataset.client) ||
+      records.find(x => String(x.id) === tr.dataset.id);
+    if (r) handler(r);
+  });
+}
+async function searchRecords() {
+  const q = $('searchQ').value.trim(), date = $('searchDate').value;
+  let list = records;
+  if (token) {
+    try {
+      const j = await api('GET', '/api/kanta?q=' + encodeURIComponent(q) +
+        (date ? '&date=' + date : ''));
+      list = j.kanta || [];
+      // merge into local copy for parchi printing
+      for (const r of list) {
+        const local = records.find(x => x.clientId === r.clientId);
+        if (local) Object.assign(local, r, { serverId: r.id });
+        else records.push({ ...r, serverId: r.id });
+      }
+      store.set('records', records);
+    } catch (e) { /* offline local search below */ }
+  }
+  if (!token || !list.length) {
+    const ql = q.toLowerCase(), qc = ql.replace(/[\s\-]+/g, '');
+    list = records.filter(r => (!date || r.date === date) && (!q ||
+      [r.parchiNo, r.gateNo, r.vehicle, r.party, r.partyCode, r.product,
+       r.productCode, r.variety, r.operator].some(v =>
+        v !== null && v !== undefined &&
+        (String(v).toLowerCase().includes(ql) ||
+         String(v).toLowerCase().replace(/[\s\-]+/g, '').includes(qc)))));
+  }
+  $('recordsList').innerHTML = recordRows(list);
+  bindRows($('recordsList'), r => {
+    recordToPrint = r;
+    showParchi($('recordParchi'), r);
+    $('recordParchiCard').classList.remove('hidden');
+  });
+}
+$('searchBtn').onclick = searchRecords;
+$('searchQ').addEventListener('keydown', e => {
+  if (e.key === 'Enter') searchRecords(); });
+$('todayBtn').onclick = () => {
+  $('searchDate').value = new Date().toISOString().slice(0, 10);
+  $('searchQ').value = ''; searchRecords();
+};
+
+// ---------- codes master lists ----------
+async function addMaster(kind) {
+  const isParty = kind === 'party';
+  const body = isParty
+    ? { code: $('newPartyCode').value.trim(),
+        name: $('newPartyName').value.trim(),
+        phone: $('newPartyPhone').value.trim() }
+    : { code: $('newCode').value.trim(), name: $('newCodeName').value.trim(),
+        variety: $('newCodeVariety').value.trim(),
+        category: $('newCodeCategory').value };
+  if (!body.code || !body.name) {
+    alert(lang === 'ur' ? 'کوڈ اور نام لازمی ہے' : 'Code and name required');
+    return;
+  }
+  try {
+    await api('POST', '/api/kanta/' + (isParty ? 'parties' : 'codes'), body);
+    await refreshFromServer();
+    alert(lang === 'ur' ? 'کوڈ شامل ہو گیا' : 'Code added');
+  } catch (e) { alert(e.message); }
+}
+$('addPartyBtn').onclick = () => addMaster('party');
+$('addCodeBtn').onclick = () => addMaster('code');
+
+function renderAll() {
+  renderSync();
+  $('partyCodeList').innerHTML = parties.map(p =>
+    `<option value="${p.code}">${p.name}</option>`).join('');
+  $('partyList').innerHTML = parties.map(p =>
+    `<option value="${p.name}">${p.code}</option>`).join('');
+  $('codeList').innerHTML = codes.map(c =>
+    `<option value="${c.code}">${c.name}</option>`).join('');
+  const pending = records.filter(r => r.status === 'pending');
+  $('pendingList').innerHTML = recordRows(pending);
+  bindRows($('pendingList'), loadRecord);
+  $('partyCodesList').innerHTML = parties.length
+    ? '<table>' + parties.map(p =>
+      `<tr><td><b>${p.code}</b></td><td>${p.name}</td><td>${p.phone || ''}</td></tr>`
+      ).join('') + '</table>'
+    : '<p class="note">—</p>';
+  $('codesList').innerHTML = codes.length
+    ? '<table>' + codes.map(c =>
+      `<tr><td><b>${c.code}</b></td><td>${c.name}</td><td>${c.variety || ''}</td><td>${c.category || ''}</td></tr>`
+      ).join('') + '</table>'
+    : '<p class="note">—</p>';
+}
+
+// ---------- scale (placeholder: Web Serial where available) ----------
+$('scaleBtn').onclick = async () => {
+  settings.comPort = $('comPort').value.trim();
+  settings.baud = $('baud').value;
+  store.set('settings', settings);
+  if (!('serial' in navigator)) {
+    $('scaleStatus').textContent = lang === 'ur'
+      ? 'اس براؤزر میں Serial نہیں چلتا۔ ونڈوز ایپ میں آزمائیں، تب تک وزن ہاتھ سے لکھیں۔'
+      : 'Serial not available in this browser. Try the Windows app; type weight manually meanwhile.';
+    return;
+  }
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: Number(settings.baud) || 9600 });
+    $('scaleStatus').textContent = lang === 'ur'
+      ? 'اسکیل جڑ گیا، وزن کا انتظار ہے…' : 'Scale connected, waiting for weight…';
+    const reader = port.readable.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const m = buf.match(/(\d{3,7}(?:\.\d+)?)/g);
+      if (m) {
+        scaleWeight = Number(m[m.length - 1]);
+        $('scaleStatus').textContent =
+          (lang === 'ur' ? 'اسکیل وزن: ' : 'Scale weight: ') +
+          scaleWeight.toLocaleString() + ' kg';
+        buf = buf.slice(-40);
+      }
+    }
+  } catch (e) {
+    $('scaleStatus').textContent = '✗ ' + e.message;
+  }
+};
+const capture = id => () => {
+  if (scaleWeight === null) {
+    alert(lang === 'ur'
+      ? 'اسکیل سے وزن نہیں آیا۔ ترتیب میں اسکیل جوڑیں یا وزن ہاتھ سے لکھیں۔'
+      : 'No scale weight yet. Connect the scale in Settings or type manually.');
+    return;
+  }
+  $(id).value = scaleWeight; calc();
+};
+$('capFirst').onclick = capture('firstWeightKg');
+$('capSecond').onclick = capture('secondWeightKg');
+
+// ---------- init ----------
+$('serverUrl').value = settings.serverUrl || '';
+$('username').value = settings.username || '';
+$('operatorSetting').value = settings.operator || '';
+$('comPort').value = settings.comPort || 'COM1';
+$('baud').value = settings.baud || '9600';
+$('kgPerMaund').value = settings.kgPerMaund || '37.324';
+$('kgPerMaund').addEventListener('change', () => {
+  settings.kgPerMaund = $('kgPerMaund').value;
+  store.set('settings', settings); calc();
+});
+clearForm(true);
+applyLang();
+refreshFromServer().then(syncQueue);
+</script>
+</body>
+</html>

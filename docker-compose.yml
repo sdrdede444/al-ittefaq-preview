@@ -1,0 +1,66 @@
+# Al Ittefaq Rice Mill — backend on a server (see docs/SERVER.md)
+#
+# First time on the server:
+#   1. cp .env.example .env
+#   2. Edit .env: set TOKEN_SECRET to a long random string.
+#      WARNING: never use the placeholder value, never share .env,
+#      never commit it to GitHub. Keep the same TOKEN_SECRET when
+#      moving servers, or everyone will simply have to log in again
+#      (data itself is not affected).
+#   3. docker compose up -d --build
+#   4. Check:  curl http://localhost:8080/api/health
+#
+# Mill data (accounts, stock, bills, ...) lives in the named volume
+# "data" as /data/data.db. Rebuilding or updating the container does
+# NOT delete it. Only `docker compose down -v` would — never run that
+# on the live server without a backup copy kept off-server first.
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      DB_PATH: /data/data.db
+      TZ_NAME: "${TZ_NAME:-Asia/Karachi}"
+      # Fails loudly if TOKEN_SECRET is not set in .env — on purpose,
+      # so the server never runs with a guessable/default secret.
+      TOKEN_SECRET: "${TOKEN_SECRET:?Set TOKEN_SECRET in .env to a long random string first}"
+    ports:
+      # Direct access for first setup/testing. Once the Caddy HTTPS
+      # proxy below is enabled, change this to "127.0.0.1:8080:8080"
+      # so the backend is only reachable through HTTPS.
+      - "8080:8080"
+    volumes:
+      - data:/data
+
+  # Optional HTTPS reverse proxy (recommended for real use).
+  # Needs a domain name whose DNS points at this server; Caddy then
+  # gets and renews the HTTPS certificate automatically.
+  # To enable: create a file named Caddyfile next to this file with:
+  #     your-domain.example {
+  #         reverse_proxy backend:8080
+  #     }
+  # then uncomment this service and the two caddy volumes below,
+  # open ports 80 and 443 on the server, and run docker compose up -d.
+  # The app's server URL then becomes https://your-domain.example
+  #
+  # caddy:
+  #   image: caddy:2-alpine
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - backend
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+
+volumes:
+  data:
+  # caddy_data:
+  # caddy_config:

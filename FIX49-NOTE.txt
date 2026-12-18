@@ -1,0 +1,3 @@
+fix49 in-app update. Workflow file .github/workflows/build-apk.yml cannot go via unzip-import bot - replace via GitHub web editor (installApk + REQUEST_INSTALL_PACKAGES + FileProvider), or paste its manifest/MainActivity patch steps. All other files unzip-import fine.
+Admin: Settings > App Update > set version name/code + APK link on server. Users: three-dot / Settings > App Update > Download & Install, installs over old, data/login stay. First time phone may ask install permission - allow, tap again.
+Every future APK must raise pubspec +code and currentVersionCode in app_update.dart together.

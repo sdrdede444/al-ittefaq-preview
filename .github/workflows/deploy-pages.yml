@@ -1,0 +1,39 @@
+name: Deploy Web Preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate web platform folder if missing
+        working-directory: app
+        run: |
+          if [ ! -d web ]; then flutter create --platforms=web --project-name al_ittefaq_app .; fi
+      - name: Get packages
+        working-directory: app
+        run: flutter pub get
+      - name: Build web release for Pages
+        working-directory: app
+        run: flutter build web --release --base-href /al-ittefaq-rice-mill/
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+      - id: deployment
+        uses: actions/deploy-pages@v4

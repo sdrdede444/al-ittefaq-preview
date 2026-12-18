@@ -1,0 +1,93 @@
+name: Build Windows App
+# Manual run. Produces single-file installer EXE (Inno Setup) + release zip artifacts.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', 'windows-installer/**', '.github/workflows/build-windows.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022  # FIX41: VS2022; windows-latest=VS2026 removed /await (STL1011) used by local_auth_windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Windows platform folder if missing
+        working-directory: app
+        shell: pwsh
+        run: |
+          if (-not (Test-Path windows)) { flutter create --platforms=windows --project-name al_ittefaq_app . }
+      - name: App icon = same golden AI logo as APK (Shan)
+        shell: pwsh
+        run: |
+          Copy-Item "windows-installer\app_icon.ico" "app\windows\runner\resources\app_icon.ico" -Force
+          Write-Host "Windows icon set from windows-installer/app_icon.ico"
+      - name: Get packages
+        working-directory: app
+        run: flutter pub get
+      - name: Silence experimental coroutine deprecation (local_auth_windows)
+        shell: pwsh
+        run: |
+          $cache = "$env:LOCALAPPDATA\Pub\Cache\hosted\pub.dev"
+          Get-ChildItem "$cache\local_auth_windows-*\windows\CMakeLists.txt" -ErrorAction SilentlyContinue | ForEach-Object {
+            $t = Get-Content $_.FullName -Raw
+            if ($t -notmatch '_SILENCE_EXPERIMENTAL_COROUTINE') {
+              Add-Content $_.FullName "`nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)"
+              Write-Host "patched $($_.FullName)"
+            }
+          }
+      - name: Analyze (non-blocking)
+        working-directory: app
+        shell: pwsh
+        run: flutter analyze; exit 0
+      - name: Build Windows release
+        working-directory: app
+        run: flutter build windows --release
+      - name: Bundle VC++ runtime (fix85, no DLL errors on fresh PCs)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "windows-installer\vc_redist.x64.exe"
+          $crt = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($crt) {
+            Copy-Item "$($crt.FullName)\*.dll" "app\build\windows\x64\runner\Release\" -Force
+            Write-Host "CRT DLLs copied from $($crt.FullName)"
+          } else { Write-Host "CRT folder not found; installer redist still bundled" }
+          Get-ChildItem "app\build\windows\x64\runner\Release\*.dll" | Select-Object -ExpandProperty Name
+      - name: Build single-file installer EXE (Inno Setup)
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path app/pubspec.yaml -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
+          Write-Host "App version: $v"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$v" windows-installer\AlIttefaqPro.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem installer-output
+      - name: Upload installer EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-ittefaq-windows-installer
+          path: installer-output/Al-Ittefaq-Pro-Setup-*.exe
+      - name: Zip release
+        shell: pwsh
+        run: Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath Al-Ittefaq-Windows.zip
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-ittefaq-windows
+          path: Al-Ittefaq-Windows.zip
+
+      - name: Publish installer to windows-build branch (download via git)
+        shell: pwsh
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan windows-build-tmp
+          git rm -rf --cached . | Out-Null
+          Copy-Item installer-output/*.exe .
+          git add *.exe
+          git commit -m "Windows installer $env:GITHUB_SHA"
+          git push -f origin HEAD:windows-build

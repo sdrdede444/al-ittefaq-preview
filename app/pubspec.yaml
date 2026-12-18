@@ -1,0 +1,71 @@
+name: al_ittefaq_rice_mill
+description: Al Ittefaq Rice Mill — Factory Management System (Urdu/English).
+publish_to: "none"
+version: 1.6.8+36
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  image_picker: ^1.1.2
+  record: ^6.0.0
+  speech_to_text: ^7.0.0
+  flutter_tts: ^4.2.0
+  audioplayers: ^6.1.0
+  path_provider: ^2.1.4
+  share_plus: 10.1.4
+  file_picker: ^8.1.2
+  video_player: ^2.9.2
+  intl: ^0.20.3
+  url_launcher: ^6.3.1
+  local_auth: ^3.0.2
+  flutter_secure_storage: ^9.2.2
+  printing: ^5.13.4
+  pdf: ^3.11.1
+
+dependency_overrides:
+  win32: 5.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+    - assets/paddy.png
+    - assets/rice.png
+    - assets/fonts/NotoNaskhArabic-Regular.ttf
+    - assets/fonts/NotoNaskhArabic-Bold.ttf
+  # Urdu/Arabic typography: add Noto Naskh Arabic + Noto Nastaliq Urdu TTFs
+  # under assets/fonts/ and uncomment (see README). Until then the platform
+  # Naskh/Nastaliq fallback fonts are used via fontFamilyFallback in theme.dart.
+  # fonts:
+  #   - family: NotoNaskhArabic
+  #     fonts:
+  #       - asset: assets/fonts/NotoNaskhArabic-Regular.ttf
+  #       - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+  #         weight: 700
+  #   - family: NotoNastaliqUrdu
+  #     fonts:
+  #       - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf
+  #       - asset: assets/fonts/NotoNastaliqUrdu-Bold.ttf
+  #         weight: 700
+
+# App icon: Logo F chosen by Shan (golden A/I + paddy ear on deep green).
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#046A38"
+  adaptive_icon_foreground: "assets/icon.png"

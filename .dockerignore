@@ -1,0 +1,41 @@
+# Keep secrets, data and unrelated parts of the repo out of any
+# Docker build context. Note: the backend image also copies only
+# package.json + server.js explicitly (see Dockerfile), so a local
+# data.db or .env can never end up inside the image either way.
+
+# secrets / env
+.env
+*.env
+
+# databases & uploads — mill data must never be baked into an image
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+**/*.db
+**/*.db-journal
+**/*.db-wal
+**/*.db-shm
+backend/data/
+uploads/
+
+# parts of the repo the backend image does not need
+.git
+.github
+app/
+docs/
+backend/test/
+
+# node / build output
+node_modules/
+**/node_modules/
+*.apk
+*.aab
+*.keystore
+*.jks
+key.properties
+
+# os / editors
+.DS_Store
+.idea/
+.vscode/
